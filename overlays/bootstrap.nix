@@ -334,7 +334,8 @@ in {
                 ++ fromUntil "9.12"  "9.12.4"  ./patches/ghc/ghc-9.12-Cabal-3.14.patch
                 ++ fromUntil "9.12.4"  "9.13"  ./patches/ghc/ghc-9.12.4-Cabal-3.14.patch
                 ++ fromUntil "9.12"  "9.12.3"  ./patches/ghc/ghc-9.12-alex-3.5.2.0.patch
-                ++ fromUntil "9.14"  "9.15"  ./patches/ghc/ghc-9.14-Cabal-3.14.patch
+                ++ fromUntil "9.14"  "9.14.2" ./patches/ghc/ghc-9.14-Cabal-3.14.patch
+                ++ fromUntil "9.14.2" "9.15"  ./patches/ghc/ghc-9.14.2-Cabal-3.14.patch
 
                 # This patch will make windows stop emitting absolute relocations. This is one way in which binutils 2.36+ (with ASLR enabled), will just choke on the
                 # assembly we generate because it's always absolute (32bit) addressing modes.
@@ -385,11 +386,11 @@ in {
 
                 # See https://gitlab.haskell.org/ghc/ghc/-/merge_requests/15096
                 ++ fromUntil "9.6" "9.12.4" ./patches/ghc/ghc-16bit-elf-section-header-overflow.patch
-                # 9.14.1 shipped without the fix (upstream has it only from 10.0).  Without it
+                # 9.14.1 shipped without the fix (9.14.2 and upstream 10.0 have it).  Without it
                 # the RTS linker takes section names from whichever section is #0xffff and can
                 # run arbitrary data as a `.init` function when loading the >65280-section
                 # profiled ghc-internal object (TH segfault in aarch64-musl build-profiled).
-                ++ fromUntil "9.14" "9.15" ./patches/ghc/ghc-16bit-elf-section-header-overflow.patch
+                ++ fromUntil "9.14" "9.14.2" ./patches/ghc/ghc-16bit-elf-section-header-overflow.patch
 
                 # TimerManager: registering threads publish only evaluated timeout queues.
                 # See https://gitlab.haskell.org/ghc/ghc/-/issues/9809 and
@@ -604,6 +605,7 @@ in {
 
                 ghc-patches = ghc-patches "9.2.8";
             });
+
             ghc941 = traceWarnOld "9.4" (final.callPackage ../compiler/ghc {
                 extra-passthru = { buildGHC = final.buildPackages.haskell-nix.compiler.ghc941; };
 
@@ -1344,6 +1346,50 @@ in {
                 src-spec.needsBooting = true;
 
                 ghc-patches = ghc-patches "9.14.1";
+            });
+            ghc9142 = traceWarnOld "9.14" (final.callPackage ../compiler/ghc {
+                extra-passthru = { buildGHC = final.buildPackages.haskell-nix.compiler.ghc9142; };
+
+                bootPkgs = bootPkgsGhc94 // {
+                  ghc = if final.stdenv.buildPlatform != final.stdenv.targetPlatform
+                    then final.buildPackages.buildPackages.haskell-nix.compiler.ghc9141
+                    else final.buildPackages.buildPackages.haskell.compiler.ghc9141
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc9124
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc9123
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc9122
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc9121
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc9101
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc984
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc983
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc982
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc981
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc967
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc966
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc965
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc964
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc963
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc962
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc945
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc944
+                          or final.buildPackages.buildPackages.haskell.compiler.ghc943;
+                };
+                inherit sphinx;
+
+                buildLlvmPackages = final.buildPackages.llvmPackages_19;
+                llvmPackages = final.llvmPackages_19;
+
+                src-spec.file = final.fetchFromGitLab {
+                  domain = "gitlab.haskell.org";
+                  owner = "ghc";
+                  repo = "ghc";
+                  rev = "4639fd4387874d24e236db0ed3ed9e8642455677";
+                  hash = "sha256-acucW+I9JXHRGsdbqk+aMB6rohLyHkY6WrgAZg7W1Cw=";
+                  fetchSubmodules = true;
+                };
+                src-spec.version = "9.14.2";
+                src-spec.needsBooting = true;
+
+                ghc-patches = ghc-patches "9.14.2";
             });
         } // (__listToAttrs (final.lib.mapAttrsToList (source-name: ver:
           let
